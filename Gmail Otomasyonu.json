@@ -1,0 +1,667 @@
+{
+  "name": "Gmail Otomasyonu",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -48,
+        0
+      ],
+      "id": "508d1514-74db-469d-86df-b8fa442a8a4f",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UgLx0Dd09qhGTzxv",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cc34faff-b1e1-4774-8586-506c2a9bb9ff",
+              "leftValue": "={{ $json.output.sendayName }}",
+              "rightValue": "i",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        352,
+        0
+      ],
+      "id": "1f0d04ac-13dc-46f5-ae86-533cf2a444ab",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "76d5f28a-9d89-4f66-a52d-f5cfde69a7cd",
+              "name": "İntroduction",
+              "value": "=Merhaba,{{ $json.output.sendayName }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        496,
+        -112
+      ],
+      "id": "d404d826-a3fa-433f-abcc-1052eb6209c4",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1a50385-e1c7-4a8a-b102-450ab3f71009",
+              "name": "İntroduction",
+              "value": "Naber, ",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        496,
+        96
+      ],
+      "id": "ea26db53-472a-4387-b8af-e59dd2a7cd50",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "fieldsToMatchString": "İntroduction",
+        "joinMode": "keepNonMatches",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        656,
+        0
+      ],
+      "id": "832f7e87-148b-4a19-aef3-a0d10f8538ea",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "87f2b8b5-84ea-4959-9b05-b807496301a1",
+              "name": "Introduction",
+              "value": "={{ $json[\"İntroduction\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "7d2926e0-f767-48df-9e81-201ed57f65ff",
+              "name": "emalBody",
+              "value": "={{ $('Gmail Trigger').item.json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "37967009-1f92-4dea-8cc3-a0536bc7b419",
+              "name": "messageld",
+              "value": "={{ $('Gmail Trigger').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "45831835-91f1-461a-b154-db93c0f921be",
+              "name": "threadid",
+              "value": "={{ $('Gmail Trigger').item.json.threadId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        0
+      ],
+      "id": "8aa27607-9be0-4e7c-aa49-0183e68117f8",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.emalBody }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "Yönetim Bilişim Sistemleri",
+              "description": "Eğer bir soru veya içerikte “Yönetim Bilişim Sistemleri” ya da “YBS” geçiyorsa, bunu YBS kategorisi altında etiketle."
+            },
+            {
+              "category": "Yazılım Mühendisliği",
+              "description": "Eğer bu soru ve içerikte \"Yazılım Mühendisliği\" ile bu kategorisi altına ekle"
+            },
+            {
+              "category": "=İşletme",
+              "description": "Eğer bu soru ve içerikte \"İşletme\" ile bu kategorisi altına ekle"
+            },
+            {
+              "category": "Diğer",
+              "description": "Diğer tüm bölümlerle ilgili soruları bu kategori altına ekle"
+            }
+          ]
+        },
+        "options": {
+          "systemPromptTemplate": "Please classify the text provided by the user into one of the following categories: {categories}, and use the provided formatting instructions below. Don't explain, and only output the json."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        -32
+      ],
+      "id": "25e31804-cf8c-4903-a86d-03cd4589003a",
+      "name": "Text Classifier"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        176
+      ],
+      "id": "62f46bf5-035c-43cd-8ef8-c767be2b8ce3",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "OZ2NEe35kUHbgCOd",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Text Classifier').item.json.messageld }}",
+        "emailType": "text",
+        "message": "={{ $('Edit Fields2').item.json.Introduction }}\n\nYönetim Bilişim Sistemleri bölümü hakkında detaylı bilgi almak için okul kampüsümüze gelebilir veya ilgili birime ait dahili numarayı arayabilirsiniz.\n\nİlginiz için teşekkür eder, iyi günler dileriz.\n\nAhmet Kaya \nYBS Bölüm Asistanı\n0555 555 55 55\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1424,
+        -208
+      ],
+      "id": "1b5d29e5-8a5b-40f7-82eb-b418d906fbe5",
+      "name": "Reply to a message",
+      "webhookId": "be266e41-8b56-412b-bdc8-8dd510d20c5e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UgLx0Dd09qhGTzxv",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.from.value[0].name }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "sendayName",
+              "description": "Extract the sender's name from the email. If the name is not available, return an empty string."
+            }
+          ]
+        },
+        "options": {
+          "systemPromptTemplate": "You are an extraction expert. Identify and extract only the key information from the text. If a required attribute is not present, return an empty string as its value."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        0
+      ],
+      "id": "bf2ebc7c-9247-4d88-b92a-e44ecfda3408",
+      "name": "Information Extractor"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        144
+      ],
+      "id": "5af6a491-d9de-4882-a2ba-e69b34f4d465",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "OZ2NEe35kUHbgCOd",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Text Classifier').item.json.messageld }}",
+        "emailType": "text",
+        "message": "={{ $('Edit Fields2').item.json.Introduction }}\n\nYazılım Mühendisliği bölümü hakkında detaylı bilgi almak için okul kampüsümüze gelebilir veya ilgili birime ait dahili numarayı arayabilirsiniz.\n\nİlginiz için teşekkür eder, iyi günler dileriz.\n\nHakan Peker \nYazılım Mühendisliği Bölüm Asistanı\n0444 444 44 44",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1424,
+        -64
+      ],
+      "id": "1aba9007-aa3f-445e-8744-a94ab58c65e2",
+      "name": "Reply to a message1",
+      "webhookId": "be266e41-8b56-412b-bdc8-8dd510d20c5e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UgLx0Dd09qhGTzxv",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Text Classifier').item.json.messageld }}",
+        "emailType": "text",
+        "message": "={{ $('Edit Fields2').item.json.Introduction }}\nİşletme bölümü hakkında detaylı bilgi almak için okul kampüsümüze gelebilir veya ilgili birime ait dahili numarayı arayabilirsiniz.\n\nİlginiz için teşekkür eder, iyi günler dileriz.\n\nZeynep Çelik \nİşletme Bölüm Asistanı\n0333 333 33 33",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1424,
+        64
+      ],
+      "id": "25084690-8908-4749-a8f2-b36431e68300",
+      "name": "Reply to a message2",
+      "webhookId": "be266e41-8b56-412b-bdc8-8dd510d20c5e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UgLx0Dd09qhGTzxv",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Text Classifier').item.json.messageld }}",
+        "emailType": "text",
+        "message": "={{ $('Edit Fields2').item.json.Introduction }}\nDiğer bölümü hakkında detaylı bilgi almak için okul kampüsümüze gelebilir veya ilgili birime ait dahili numarayı arayabilirsiniz.\n\nİlginiz için teşekkür eder, iyi günler dileriz.\n\nMustafa Türk\nGenel Sekreter Asistanı\n0216 000 11 22",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1424,
+        208
+      ],
+      "id": "52981914-9f90-4607-93be-e27fbd839b28",
+      "name": "Reply to a message3",
+      "webhookId": "be266e41-8b56-412b-bdc8-8dd510d20c5e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UgLx0Dd09qhGTzxv",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.messageld }}",
+        "labelIds": [
+          "Label_4291580140452049318"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1280,
+        -208
+      ],
+      "id": "d2d8fe09-c381-4252-902b-716ea5164ede",
+      "name": "YBS MAİL",
+      "webhookId": "25b452b6-cb83-424b-9c0d-3786e8f78e6a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UgLx0Dd09qhGTzxv",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.messageld }}",
+        "labelIds": [
+          "Label_2949793269982202841"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1280,
+        -64
+      ],
+      "id": "41f758b0-f6ad-4035-b2d7-30e1b8a2765d",
+      "name": "YM MAİL",
+      "webhookId": "25b452b6-cb83-424b-9c0d-3786e8f78e6a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UgLx0Dd09qhGTzxv",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.messageld }}",
+        "labelIds": [
+          "Label_1771201214361335374"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1280,
+        64
+      ],
+      "id": "c10ebf4b-5737-4eb9-ac89-44e887f761ba",
+      "name": "İSM MAİL",
+      "webhookId": "25b452b6-cb83-424b-9c0d-3786e8f78e6a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UgLx0Dd09qhGTzxv",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.messageld }}",
+        "labelIds": [
+          "Label_6444948956513692346"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1280,
+        208
+      ],
+      "id": "b48af628-f223-4d41-8190-acaefa3771d7",
+      "name": "DĞR MAİL",
+      "webhookId": "25b452b6-cb83-424b-9c0d-3786e8f78e6a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UgLx0Dd09qhGTzxv",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "YBS MAİL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "YM MAİL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "İSM MAİL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DĞR MAİL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YBS MAİL": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YM MAİL": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "İSM MAİL": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DĞR MAİL": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "780d1c30-d7b8-448a-be86-d09d260a6bdb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "09d15398bb6537f984f30330b3c51fcd75a94703f0d84e1d2e8baa47db75da37"
+  },
+  "id": "ZSB3VngNGnkeXgDl",
+  "tags": []
+}
