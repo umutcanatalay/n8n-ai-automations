@@ -1,0 +1,182 @@
+{
+  "name": "YouTube Video Özetleyici",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": ["message"],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [-200, 80],
+      "id": "aa11bb22-cc33-dd44-ee55-ff6677889900",
+      "name": "Telegram Trigger",
+      "webhookId": "youtube-bot-webhook-001",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bb22cc33-dd44-ee55-ff66-778899001122",
+              "name": "youtube_url",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            },
+            {
+              "id": "cc33dd44-ee55-ff66-7788-990011223344",
+              "name": "chat_id",
+              "value": "={{ $json.message.chat.id }}",
+              "type": "string"
+            },
+            {
+              "id": "dd44ee55-ff66-7788-9900-112233445566",
+              "name": "video_id",
+              "value": "={{ $json.message.text.includes('youtu') ? $json.message.text.split('v=')[1]?.split('&')[0] || $json.message.text.split('youtu.be/')[1]?.split('?')[0] : '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [0, 80],
+      "id": "ee55ff66-7788-9900-aabb-ccddee001122",
+      "name": "URL Ayıkla"
+    },
+    {
+      "parameters": {
+        "url": "=https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&id={{ $json.video_id }}&key=YOUR_YOUTUBE_API_KEY",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [200, 80],
+      "id": "ff667788-9900-aabb-ccdd-ee1122334455",
+      "name": "Video Bilgisi Al"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00778899-aabb-ccdd-eeff-112233445566",
+              "name": "video_title",
+              "value": "={{ $json.items[0].snippet.title }}",
+              "type": "string"
+            },
+            {
+              "id": "11889900-bbcc-ddee-ff11-223344556677",
+              "name": "video_description",
+              "value": "={{ $json.items[0].snippet.description.substring(0, 2000) }}",
+              "type": "string"
+            },
+            {
+              "id": "2299aabb-ccdd-eeff-0011-334455667788",
+              "name": "channel_name",
+              "value": "={{ $json.items[0].snippet.channelTitle }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [400, 80],
+      "id": "33aabbcc-ddee-ff00-1122-445566778899",
+      "name": "Video Verisi Hazırla"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Aşağıdaki YouTube videosunu Türkçe olarak özetle:\n\nBaşlık: {{ $json.video_title }}\nKanal: {{ $json.channel_name }}\nAçıklama: {{ $json.video_description }}\n\nLütfen şu formatta özetle:\n🎬 *Video Özeti*\n\n📌 *Ana Konu:* (1-2 cümle)\n\n🔑 *Önemli Noktalar:*\n• Madde 1\n• Madde 2\n• Madde 3\n\n💡 *Çıkarım:* (1 cümle)\n\nKısa ve net olsun.",
+        "options": {
+          "systemMessage": "Sen bir içerik özetleme asistanısın. Verilen YouTube video bilgilerinden kısa, net ve faydalı özetler çıkarırsın. Yanıtlarında Telegram Markdown formatı kullan."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [600, 80],
+      "id": "44bbccdd-eeff-0011-2233-556677889900",
+      "name": "AI Özet Oluştur"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [600, 260],
+      "id": "55ccddee-ff00-1122-3344-667788990011",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_OPENAI_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('URL Ayıkla').item.json.chat_id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "parse_mode": "Markdown",
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [800, 80],
+      "id": "66ddeeff-0011-2233-4455-778899001122",
+      "name": "Özeti Gönder",
+      "webhookId": "youtube-summary-send-001",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [[{ "node": "URL Ayıkla", "type": "main", "index": 0 }]]
+    },
+    "URL Ayıkla": {
+      "main": [[{ "node": "Video Bilgisi Al", "type": "main", "index": 0 }]]
+    },
+    "Video Bilgisi Al": {
+      "main": [[{ "node": "Video Verisi Hazırla", "type": "main", "index": 0 }]]
+    },
+    "Video Verisi Hazırla": {
+      "main": [[{ "node": "AI Özet Oluştur", "type": "main", "index": 0 }]]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [[{ "node": "AI Özet Oluştur", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "AI Özet Oluştur": {
+      "main": [[{ "node": "Özeti Gönder", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "versionId": "youtube-summarizer-v1-muratemiz",
+  "meta": { "templateCredsSetupCompleted": false },
+  "id": "youtube-summarizer-workflow",
+  "tags": []
+}

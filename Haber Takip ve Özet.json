@@ -1,0 +1,234 @@
+{
+  "name": "Haber Takip ve Özet",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-400, 80],
+      "id": "rss001aa-bb11-cc22-dd33-ee4455667788",
+      "name": "Her Sabah 08:00"
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.feedburner.com/TechCrunch",
+        "options": {
+          "itemsLimit": 10
+        }
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [-200, -60],
+      "id": "rss002bb-cc22-dd33-ee44-ff5566778899",
+      "name": "TechCrunch RSS"
+    },
+    {
+      "parameters": {
+        "url": "https://www.theverge.com/rss/index.xml",
+        "options": {
+          "itemsLimit": 10
+        }
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [-200, 80],
+      "id": "rss003cc-dd33-ee44-ff55-006677889900",
+      "name": "The Verge RSS"
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+        "options": {
+          "itemsLimit": 10
+        }
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [-200, 220],
+      "id": "rss004dd-ee44-ff55-0066-778899001122",
+      "name": "BBC Tech RSS"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "multiplex",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [0, 80],
+      "id": "rss005ee-ff55-0066-7788-99001122334455",
+      "name": "Haberleri Birleştir"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "rss006ff-0066-7788-9900-112233445566",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "AI|artificial intelligence|yapay zeka|ChatGPT|OpenAI|automation|otomasyon|tech|teknoloji",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [200, 80],
+      "id": "rss007aa-1177-2288-3399-44aabbccddee",
+      "name": "Teknoloji Filtresi"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [400, 0],
+      "id": "rss008bb-2288-3399-44aa-bbccddeeff00",
+      "name": "Haberleri Topla"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "rss009cc-3399-44aa-bbcc-ddeeff001122",
+              "name": "haberler_metni",
+              "value": "={{ $json.data.map((h, i) => `${i+1}. ${h.title} - ${h.link}`).join('\\n') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [600, 0],
+      "id": "rss010dd-44aa-bbcc-ddee-ff0011223344",
+      "name": "Haber Listesi Oluştur"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Aşağıdaki teknoloji haberlerini analiz et ve günlük bir özet bülteni oluştur:\n\n{{ $json.haberler_metni }}\n\nBülten formatı:\n📰 *Günlük Teknoloji Özeti - {{ $now.format('DD.MM.YYYY') }}*\n\n🔥 *Öne Çıkan 3 Haber:*\n1. [Haber başlığı] - Kısa açıklama (1 cümle)\n2. [Haber başlığı] - Kısa açıklama (1 cümle)\n3. [Haber başlığı] - Kısa açıklama (1 cümle)\n\n💡 *Bugünün Trendleri:*\n• Trend 1\n• Trend 2\n\n🤔 *Editör Notu:* (Kısa yorum)\n\nTürkçe yaz, maksimum 400 kelime.",
+        "options": {
+          "systemMessage": "Sen bir teknoloji editörüsün. Günlük haber özetleri hazırlıyorsun. Kısa, bilgilendirici ve ilgi çekici yaz."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [800, 0],
+      "id": "rss011ee-55bb-ccdd-eeff-00112233445566",
+      "name": "AI Bülten Yaz"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [800, 180],
+      "id": "rss012ff-66cc-ddee-ff00-112233445566",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_OPENAI_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_EMAIL@gmail.com",
+        "subject": "=📰 Günlük Teknoloji Özeti - {{ $now.format('DD.MM.YYYY') }}",
+        "emailType": "text",
+        "message": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1000, 0],
+      "id": "rss013aa-77dd-eeff-0011-223344556677",
+      "name": "Bülteni E-Posta Gönder",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Her Sabah 08:00": {
+      "main": [
+        [
+          { "node": "TechCrunch RSS", "type": "main", "index": 0 },
+          { "node": "The Verge RSS", "type": "main", "index": 0 },
+          { "node": "BBC Tech RSS", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "TechCrunch RSS": {
+      "main": [[{ "node": "Haberleri Birleştir", "type": "main", "index": 0 }]]
+    },
+    "The Verge RSS": {
+      "main": [[{ "node": "Haberleri Birleştir", "type": "main", "index": 1 }]]
+    },
+    "BBC Tech RSS": {
+      "main": [[{ "node": "Haberleri Birleştir", "type": "main", "index": 2 }]]
+    },
+    "Haberleri Birleştir": {
+      "main": [[{ "node": "Teknoloji Filtresi", "type": "main", "index": 0 }]]
+    },
+    "Teknoloji Filtresi": {
+      "main": [[{ "node": "Haberleri Topla", "type": "main", "index": 0 }]]
+    },
+    "Haberleri Topla": {
+      "main": [[{ "node": "Haber Listesi Oluştur", "type": "main", "index": 0 }]]
+    },
+    "Haber Listesi Oluştur": {
+      "main": [[{ "node": "AI Bülten Yaz", "type": "main", "index": 0 }]]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [[{ "node": "AI Bülten Yaz", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "AI Bülten Yaz": {
+      "main": [[{ "node": "Bülteni E-Posta Gönder", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "versionId": "haber-takip-v1-muratemiz",
+  "meta": { "templateCredsSetupCompleted": false },
+  "id": "haber-takip-workflow",
+  "tags": []
+}

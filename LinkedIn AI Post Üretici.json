@@ -1,0 +1,158 @@
+{
+  "name": "LinkedIn AI Post Üretici",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1-5"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-200, 80],
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name": "Her Sabah 09:00 (Haftaiçi)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+              "name": "topic",
+              "value": "Yapay zeka ve iş dünyasının geleceği",
+              "type": "string"
+            },
+            {
+              "id": "c3d4e5f6-a7b8-9012-cdef-123456789012",
+              "name": "language",
+              "value": "Türkçe",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [0, 80],
+      "id": "d4e5f6a7-b8c9-0123-defa-234567890123",
+      "name": "Konu Belirle"
+    },
+    {
+      "parameters": {
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "Sen deneyimli bir LinkedIn içerik yazarısın. Verilen konu hakkında profesyonel, ilgi çekici ve viral potansiyeli yüksek bir LinkedIn gönderisi yaz. Gönderi: 3-5 paragraf olsun, emoji kullan, 3-5 hashtag ekle, okuyucuyu düşündürecek bir soru ile bitir. Konu: {{ $json.topic }}. Dil: {{ $json.language }}"
+            }
+          ]
+        },
+        "simplify": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [200, 80],
+      "id": "e5f6a7b8-c9d0-1234-efab-345678901234",
+      "name": "AI Post Yaz",
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_OPENAI_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f6a7b8c9-d0e1-2345-fabc-456789012345",
+              "name": "linkedin_post",
+              "value": "={{ $json.message.content }}",
+              "type": "string"
+            },
+            {
+              "id": "a7b8c9d0-e1f2-3456-abcd-567890123456",
+              "name": "generated_at",
+              "value": "={{ $now }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [400, 80],
+      "id": "b8c9d0e1-f2a3-4567-bcde-678901234567",
+      "name": "Post Hazırla"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/v2/ugcPosts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_LINKEDIN_ACCESS_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Restli-Protocol-Version",
+              "value": "2.0.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"author\": \"urn:li:person:YOUR_LINKEDIN_PERSON_ID\",\n  \"lifecycleState\": \"PUBLISHED\",\n  \"specificContent\": {\n    \"com.linkedin.ugc.ShareContent\": {\n      \"shareCommentary\": {\n        \"text\": \"{{ $json.linkedin_post }}\"\n      },\n      \"shareMediaCategory\": \"NONE\"\n    }\n  },\n  \"visibility\": {\n    \"com.linkedin.ugc.MemberNetworkVisibility\": \"PUBLIC\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [600, 80],
+      "id": "c9d0e1f2-a3b4-5678-cdef-789012345678",
+      "name": "LinkedIn'e Paylaş"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Her Sabah 09:00 (Haftaiçi)": {
+      "main": [[{ "node": "Konu Belirle", "type": "main", "index": 0 }]]
+    },
+    "Konu Belirle": {
+      "main": [[{ "node": "AI Post Yaz", "type": "main", "index": 0 }]]
+    },
+    "AI Post Yaz": {
+      "main": [[{ "node": "Post Hazırla", "type": "main", "index": 0 }]]
+    },
+    "Post Hazırla": {
+      "main": [[{ "node": "LinkedIn'e Paylaş", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "versionId": "linkedin-ai-post-v1-muratemiz",
+  "meta": { "templateCredsSetupCompleted": false },
+  "id": "linkedin-ai-post-workflow",
+  "tags": []
+}

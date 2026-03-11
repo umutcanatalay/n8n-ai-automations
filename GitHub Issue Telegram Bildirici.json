@@ -1,0 +1,162 @@
+{
+  "name": "GitHub Issue Telegram Bildirici",
+  "nodes": [
+    {
+      "parameters": {
+        "events": ["issues", "pull_request", "push"],
+        "owner": "muratemiz",
+        "repository": "YOUR_REPO_NAME",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.githubTrigger",
+      "typeVersion": 1,
+      "position": [-200, 80],
+      "id": "gh001aa-1122-3344-5566-778899aabbcc",
+      "name": "GitHub Trigger",
+      "webhookId": "github-trigger-webhook-001",
+      "credentials": {
+        "githubApi": {
+          "id": "YOUR_GITHUB_CREDENTIAL_ID",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "gh002bb-2233-4455-6677-8899aabbccdd",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "opened",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [0, 80],
+      "id": "gh003cc-3344-5566-7788-99aabbccddeeff",
+      "name": "Yeni mi?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "gh004dd-4455-6677-8899-aabbccddeeff00",
+              "name": "event_type",
+              "value": "={{ $json.issue ? 'Issue' : $json.pull_request ? 'Pull Request' : 'Push' }}",
+              "type": "string"
+            },
+            {
+              "id": "gh005ee-5566-7788-99aa-bbccddeeff0011",
+              "name": "title",
+              "value": "={{ $json.issue?.title || $json.pull_request?.title || $json.head_commit?.message || 'Bilinmiyor' }}",
+              "type": "string"
+            },
+            {
+              "id": "gh006ff-6677-8899-aabb-ccddeeff001122",
+              "name": "author",
+              "value": "={{ $json.sender?.login || 'Bilinmiyor' }}",
+              "type": "string"
+            },
+            {
+              "id": "gh007aa-7788-99aa-bbcc-ddeeff00112233",
+              "name": "repo_name",
+              "value": "={{ $json.repository?.full_name }}",
+              "type": "string"
+            },
+            {
+              "id": "gh008bb-8899-aabb-ccdd-eeff00112233445",
+              "name": "url",
+              "value": "={{ $json.issue?.html_url || $json.pull_request?.html_url || $json.repository?.html_url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [200, 0],
+      "id": "gh009cc-99aa-bbcc-ddee-ff001122334455",
+      "name": "Bilgi Ayıkla"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "gh010dd-aabb-ccdd-eeff-0011223344556",
+              "name": "telegram_message",
+              "value": "=🔔 *GitHub Bildirimi*\n\n📁 *Repo:* `{{ $json.repo_name }}`\n🏷️ *Tür:* {{ $json.event_type }}\n📝 *Başlık:* {{ $json.title }}\n👤 *Kişi:* @{{ $json.author }}\n🕐 *Zaman:* {{ $now.format('DD.MM.YYYY HH:mm') }}\n\n🔗 [Görüntüle]({{ $json.url }})",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [400, 0],
+      "id": "gh011ee-bbcc-ddee-ff00-112233445566",
+      "name": "Mesaj Hazırla"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.telegram_message }}",
+        "additionalFields": {
+          "parse_mode": "Markdown",
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [600, 0],
+      "id": "gh012ff-ccdd-eeff-0011-223344556677",
+      "name": "Telegram Bildirim Gönder",
+      "webhookId": "github-telegram-send-001",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "GitHub Trigger": {
+      "main": [[{ "node": "Yeni mi?", "type": "main", "index": 0 }]]
+    },
+    "Yeni mi?": {
+      "main": [[{ "node": "Bilgi Ayıkla", "type": "main", "index": 0 }]]
+    },
+    "Bilgi Ayıkla": {
+      "main": [[{ "node": "Mesaj Hazırla", "type": "main", "index": 0 }]]
+    },
+    "Mesaj Hazırla": {
+      "main": [[{ "node": "Telegram Bildirim Gönder", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "versionId": "github-issue-notifier-v1-muratemiz",
+  "meta": { "templateCredsSetupCompleted": false },
+  "id": "github-issue-notifier-workflow",
+  "tags": []
+}
